@@ -2113,8 +2113,11 @@
     var blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
+    var stamp = new Date();
+    var pad = function(n){ return n<10?"0"+n:""+n; };
+    var fname = "ShakeAndTake_settings_" + stamp.getFullYear() + pad(stamp.getMonth()+1) + pad(stamp.getDate()) + "_" + pad(stamp.getHours()) + pad(stamp.getMinutes()) + pad(stamp.getSeconds()) + ".json";
     a.href = url;
-    a.download = "shake_and_take_settings.json";
+    a.download = fname;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
