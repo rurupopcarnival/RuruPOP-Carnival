@@ -2035,7 +2035,9 @@
     var blob = new Blob([text], {type:"text/plain"});
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
-    a.href = url; a.download = "rare_flare_rates.txt";
+    var now = new Date();
+    var fname = "rare_flare_rates_" + now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) + "_" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds()) + ".txt";
+    a.href = url; a.download = fname;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
   });
@@ -2100,8 +2102,10 @@
     var blob = new Blob([text], {type:"application/json"});
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
+    var now = new Date();
+    var fname = "rare_flare_settings_" + now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate()) + "_" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds()) + ".json";
     a.href = url;
-    a.download = "rare_flare_settings.json";
+    a.download = fname;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
