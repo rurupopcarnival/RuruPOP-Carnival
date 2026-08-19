@@ -244,7 +244,7 @@
 <div class="modal-overlay" id="startupModalOverlay">
   <div class="modal-card">
     <h3>前回のデータが見つかりました</h3>
-    <p>続きを開きますか？<br>※元絵は再登録してください。</p>
+    <p>続きを開きますか？</p>
     <div class="modal-actions">
       <button class="btn btn-secondary" id="startupFreshBtn">新しく始める</button>
       <button class="btn btn-primary" id="startupContinueBtn">続きから始める</button>
@@ -512,7 +512,7 @@
       renderGroupChips();
       renderCondCards();
       showStep(1);
-      loadNotice.textContent = '前回の続きを復元しました。続けて元画像を選択してください。';
+      loadNotice.textContent = '前回の続きを復元しました。<br>続けて元画像を選択してください。';
       loadNotice.style.display = 'block';
     }catch(e){
       console.error('自動保存データの復元に失敗しました', e);
@@ -654,6 +654,13 @@
     URL.revokeObjectURL(url);
   }
 
+  // 保存のたびにファイル名が変わるようにして、上書き保存を防ぐ
+  function timestampForFilename(){
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  }
+
   async function saveSettingsJSON(){
     const data = {
       version: 1,
@@ -678,7 +685,7 @@
       }))
     };
     const jsonStr = JSON.stringify(data, null, 2);
-    const suggested = 'panel-open-settings.json';
+    const suggested = `panel-open-settings-${timestampForFilename()}.json`;
 
     try{
       if(window.showSaveFilePicker){
@@ -864,7 +871,7 @@
     });
 
     canvas.toBlob(blob=>{
-      if(blob) downloadBlob(blob, 'panel-open.png');
+      if(blob) downloadBlob(blob, `panel-open-${timestampForFilename()}.png`);
     }, 'image/png');
   }
 
