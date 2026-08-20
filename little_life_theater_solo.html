@@ -5343,6 +5343,16 @@
     a.remove();
   }
 
+  // 保存のたびにファイル名が変わるよう、日時（ミリ秒まで）を末尾に付けたファイル名を作る。
+  // 「保存」「スナップ」を連続で押しても、前のファイルを上書きせず別ファイルとして残る。
+  function buildTimestampedFilename(baseName, ext){
+    const d = new Date();
+    const pad = (n, len) => String(n).padStart(len || 2, '0');
+    const stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate())
+      + '_' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + pad(d.getMilliseconds(), 3);
+    return baseName + '_' + stamp + '.' + ext;
+  }
+
   function setBusy(busy){
     isPlaying = busy;
     btnPlay.disabled = busy || registeredCount < SLOT_COUNT;
@@ -5398,7 +5408,7 @@
       // 押した瞬間のフレームを先に確保してから、演出としてのフラッシュを出す
       const url = composeExportPng();
       triggerFlash();
-      downloadDataUrl(url, 'littlelifetheater_solo_snap.png');
+      downloadDataUrl(url, buildTimestampedFilename('littlelifetheater_solo_snap', 'png'));
       toast('📸 スナップを保存したよ');
     }catch(e){
       console.error(e);
@@ -5478,7 +5488,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'littlelifetheater_solo.mp4';
+      a.download = buildTimestampedFilename('littlelifetheater_solo', 'mp4');
       document.body.appendChild(a);
       a.click();
       a.remove();
