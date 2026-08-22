@@ -276,7 +276,7 @@
           <canvas class="wmlayer" id="step1WmCanvas"></canvas>
         </div>
         <div class="btn-row" style="margin-top:6px;">
-          <button class="btn ghost snap" id="step1SavePng" style="width:100%;">現在の状態をスナップ 📸</button>
+          <button class="btn ghost snap" id="step1SavePng" style="width:100%;">📸現在の状態を画像（PNG）にする📸</button>
         </div>
         <p class="hint" id="step1SizeInfo"></p>
         <div class="btn-row" style="margin-top:8px;">
@@ -469,12 +469,11 @@
    <div class="editor-grid">
     <div>
       <div id="step3CanvasSlot"></div>
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="btn ghost snap" id="step3SavePng" style="width:100%;">📸現在の状態を画像（PNG）にする📸</button>
+      </div>
     </div>
     <div class="editor-side">
-
-    <div class="btn-row" style="margin-bottom:8px;">
-      <button class="btn ghost snap" id="step3SavePng" style="width:100%;">現在の状態をスナップ 📸</button>
-    </div>
 
     <div class="card" id="s3Card" style="display:none;">
       <div class="cardhead" id="s3SwipeArea">
@@ -1804,7 +1803,7 @@ function buildWmDesignPicker(){
     list.appendChild(b);
   });
 }
-$('#wmDesignBtn').addEventListener('click', ()=> $('#wmDesignPickerOverlay').classList.add('show'));
+$('#wmDesignBtn').addEventListener('click', ()=>{ buildWmDesignPicker(); $('#wmDesignPickerOverlay').classList.add('show'); }); // 開く直前に必ず作り直す（それまで一度も同期されておらず空のまま開いてしまうケースがあった）
 $('#wmDesignPickerClose').addEventListener('click', ()=> $('#wmDesignPickerOverlay').classList.remove('show'));
 
 const WM_OPACITY_LABELS = { '0.3':'薄い', '0.5':'普通', '0.7':'濃い' };
@@ -1824,7 +1823,7 @@ function buildWmOpacityPicker(){
     list.appendChild(b);
   });
 }
-$('#wmOpacityBtn').addEventListener('click', ()=> $('#wmOpacityPickerOverlay').classList.add('show'));
+$('#wmOpacityBtn').addEventListener('click', ()=>{ buildWmOpacityPicker(); $('#wmOpacityPickerOverlay').classList.add('show'); }); // 同上：開く直前に必ず作り直す
 $('#wmOpacityPickerClose').addEventListener('click', ()=> $('#wmOpacityPickerOverlay').classList.remove('show'));
 $('#wmEnable').addEventListener('change', (e)=>{
   state.watermark.enabled = e.target.checked;
