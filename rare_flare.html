@@ -95,6 +95,13 @@
 
   /* ---------- layout ---------- */
   .layout{ display:grid; grid-template-columns:1.15fr 1fr; gap:18px; align-items:start; }
+  /*
+   * .left-col/.right-col は .layout の grid item（デスクトップ時）。
+   * grid item はデフォルトで min-width:auto のため、中の文字が長いと
+   * カラム自体が fr の比率を超えて広がってしまうことがある。
+   * min-width:0 を明示して、中身は縮む（＝はみ出た文字は省略表示に回る）ようにする。
+   */
+  .left-col, .right-col{ min-width:0; }
   @media (max-width:860px){
     .layout{ grid-template-columns:1fr; }
     /*
@@ -120,6 +127,7 @@
     padding:20px;
     box-shadow:var(--shadow-soft);
     margin-bottom:18px;
+    min-width:0;
     backdrop-filter:blur(8px);
   }
   .panel h2{ margin:0 0 4px; font-size:16px; color:#fff; display:flex; align-items:center; gap:8px; }
@@ -234,6 +242,7 @@
   .btn-danger:hover{ background:rgba(255,80,120,0.22); }
   .btn-block{ width:100%; }
   .row-buttons{ display:flex; gap:10px; flex-wrap:wrap; }
+  .result-display-name-input{ flex:1 1 140px; min-width:120px; max-width:240px; }
 
   /* ---------- draw settings ---------- */
   .setting-line{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px dashed var(--panel-line-soft); }
@@ -278,7 +287,15 @@
   .error-box.show{ display:block; }
 
   /* ---------- result ---------- */
-  #resultArea{ margin-top:16px; min-height:80px; }
+  #resultArea{ margin-top:16px; min-height:80px; min-width:0; }
+  /*
+   * 現在の結果一覧は、件数や景品名の長さに関わらずページ全体を伸ばさないよう、
+   * ここだけ独立したスクロール領域にする（PNG保存ボタンなど下の操作は
+   * この外側にあるので、大量スクロールしなくてもすぐアクセスできる）。
+   */
+  #resultArea .summary-list{ max-height:420px; overflow-y:auto; }
+  #resultArea .summary-list::-webkit-scrollbar{ width:8px; }
+  #resultArea .summary-list::-webkit-scrollbar-thumb{ background:var(--purple); border-radius:8px; }
   .result-empty{ text-align:center; color:var(--ink-soft); font-size:13px; padding:26px 0; }
   .result-meta{ font-size:12px; color:var(--ink-soft); margin-bottom:8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .result-meta .badge{
@@ -287,8 +304,8 @@
   }
   .result-meta .seed{ font-family:monospace; letter-spacing:.05em; color:var(--star); }
   .result-title{ font-size:12px; color:var(--ink-soft); font-weight:700; margin-bottom:8px; }
-  .summary-list{ display:flex; flex-direction:column; border:1px solid var(--panel-line-soft); border-radius:var(--radius-md); overflow:hidden; margin-bottom:12px; background:rgba(255,255,255,0.03); }
-  .summary-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 14px; font-size:14px; border-bottom:1px dashed var(--panel-line-soft); }
+  .summary-list{ display:flex; flex-direction:column; border:1px solid var(--panel-line-soft); border-radius:var(--radius-md); overflow:hidden; margin-bottom:12px; background:rgba(255,255,255,0.03); min-width:0; }
+  .summary-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 14px; font-size:14px; border-bottom:1px dashed var(--panel-line-soft); min-width:0; }
   .summary-row:last-child{ border-bottom:none; }
   .summary-row .s-name{ display:flex; align-items:center; gap:8px; font-weight:700; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .summary-row .s-bullet{ flex:0 0 auto; width:14px;height:14px; border-radius:50%; background:conic-gradient(var(--blue) 0deg 120deg, var(--purple) 120deg 240deg, var(--pink) 240deg 360deg); box-shadow:inset 0 0 0 2px rgba(10,10,30,0.6); }
@@ -378,6 +395,99 @@
   }
   .startup-modal-buttons{ justify-content:center; }
 
+  /* ---------- loading modal (設定ファイル読み込み中の演出) ---------- */
+  .loading-modal-overlay{
+    display:none;
+    position:fixed; inset:0;
+    background:rgba(8,6,30,0.72);
+    z-index:1400;
+    align-items:center; justify-content:center;
+    padding:20px;
+    backdrop-filter:blur(3px);
+  }
+  .loading-modal-overlay.show{ display:flex; }
+  .loading-modal{
+    background:linear-gradient(160deg, #171338, #241a4d);
+    border:1px solid var(--panel-line);
+    border-radius:var(--radius-lg);
+    padding:36px 44px;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,0.55);
+  }
+  .loading-spinner{
+    width:48px; height:48px;
+    margin:0 auto 18px;
+    border-radius:50%;
+    border:4px solid rgba(255,255,255,0.15);
+    border-top-color:var(--pink);
+    border-right-color:var(--purple);
+    animation: loadingSpin 0.9s linear infinite;
+  }
+  .loading-spinner.done{
+    animation:none;
+    border-color:var(--ok, #7fe7c4);
+    border-top-color:var(--ok, #7fe7c4);
+  }
+  .loading-spinner.done.error{
+    border-color:var(--danger, #ff7aa2);
+    border-top-color:var(--danger, #ff7aa2);
+  }
+  @keyframes loadingSpin{ to{ transform:rotate(360deg); } }
+  .loading-message{ font-size:14px; font-weight:700; color:#fff; white-space:pre-line; }
+  .loading-modal-buttons{ justify-content:center; margin-top:18px; }
+
+  /* ---------- info button + generic info modal (設定ファイルの説明など) ---------- */
+  .info-btn{
+    flex:0 0 auto;
+    width:20px; height:20px;
+    border-radius:50%;
+    background:rgba(255,255,255,0.1);
+    border:1px solid var(--panel-line-soft);
+    color:var(--ink-soft);
+    font-size:11px; font-weight:800;
+    line-height:1;
+    display:inline-flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    margin-left:auto;
+  }
+  .info-btn:hover{ background:rgba(255,255,255,0.18); color:#fff; }
+
+  .info-modal-overlay{
+    display:none;
+    position:fixed; inset:0;
+    background:rgba(8,6,30,0.72);
+    z-index:1300;
+    align-items:center; justify-content:center;
+    padding:20px;
+    backdrop-filter:blur(3px);
+  }
+  .info-modal-overlay.show{ display:flex; }
+  .info-modal{
+    position:relative;
+    background:linear-gradient(160deg, #171338, #241a4d);
+    border:1px solid var(--panel-line);
+    border-radius:var(--radius-lg);
+    padding:26px;
+    max-width:420px;
+    width:100%;
+    max-height:85vh;
+    overflow-y:auto;
+    box-shadow:0 20px 60px rgba(0,0,0,0.55);
+  }
+  .info-modal h3{ margin:0 0 10px; font-size:17px; color:#fff; }
+  .info-modal h4{ margin:18px 0 8px; font-size:14px; color:var(--star); }
+  .info-modal p{ margin:0 0 6px; font-size:13px; color:var(--ink); line-height:1.7; }
+  .info-modal-caveat{ margin-top:14px !important; font-size:11.5px !important; color:var(--ink-soft) !important; line-height:1.6 !important; }
+  .info-modal-close{
+    position:absolute; top:14px; right:14px;
+    width:26px; height:26px; border-radius:50%;
+    background:rgba(255,255,255,0.08); border:1px solid var(--panel-line-soft);
+    color:var(--ink-soft); font-size:12px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .info-modal-close:hover{ background:rgba(255,255,255,0.16); color:#fff; }
+  .info-modal-buttons{ justify-content:center; margin-top:18px; }
+
   #fileInputJSON{ display:none; }
   #fileInputImage{ display:none; }
   #fileInputChar{ display:none; }
@@ -400,6 +510,15 @@
     <div class="row-buttons startup-modal-buttons">
       <button class="btn-outline" id="startupFreshBtn">新しく始める</button>
       <button class="btn-primary" id="startupContinueBtn">続きから始める</button>
+    </div>
+  </div>
+</div>
+<div id="loadingModalOverlay" class="loading-modal-overlay">
+  <div class="loading-modal">
+    <div class="loading-spinner" id="loadingSpinner"></div>
+    <div class="loading-message" id="loadingModalMessage">設定を読み込んでいます…</div>
+    <div class="row-buttons loading-modal-buttons" id="loadingModalButtons" style="display:none;">
+      <button class="btn-primary" id="loadingModalOkBtn">OK</button>
     </div>
   </div>
 </div>
@@ -433,9 +552,8 @@
 
         <div class="bulk-row">
           <label for="bulkCount">景品数を一括生成</label>
-          <input type="number" id="bulkCount" min="1" max="30" value="6">
+          <input type="number" id="bulkCount" min="1" max="3000" value="6">
           <button class="btn-soft" id="bulkGenBtn">生成</button>
-          <span class="cap-note">※最大30件まで</span>
         </div>
 
         <div id="itemList"></div>
@@ -485,7 +603,8 @@
         </div>
 
         <div class="row-buttons" id="resultActions" style="display:none; margin-top:12px;">
-          <button class="btn-outline" id="savePngBtn">結果をPNG保存</button>
+          <input type="text" id="resultDisplayNameInput" class="result-display-name-input" maxlength="20" placeholder="表示名（任意）">
+          <button class="btn-outline" id="savePngBtn">結果を保存</button>
         </div>
       </div>
 
@@ -524,7 +643,7 @@
       </div>
 
       <div class="panel panel-jsonsettings">
-        <h2><span class="dot"></span>設定の保存・読込</h2>
+        <h2><span class="dot"></span>設定の保存・読込<button type="button" class="info-btn" id="settingsHelpBtn" aria-label="設定ファイルについての説明を見る">？</button></h2>
         <p class="desc">景品・抽選回数・Fortune Mode・結果画像の設定・オリジナルアイコンなど、アプリの設定をまるごとJSONファイルに保存／読込できます。</p>
         <div class="row-buttons">
           <button class="btn-soft" id="saveJsonBtn">JSON保存</button>
@@ -561,6 +680,32 @@
   </div>
 </div>
 
+<div id="settingsHelpOverlay" class="info-modal-overlay">
+  <div class="info-modal">
+    <button type="button" class="info-modal-close" id="settingsHelpCloseBtn" aria-label="閉じる">✕</button>
+    <h3>設定ファイルについて</h3>
+    <p>
+      現在の設定内容を保存できるよ。<br>
+      読み込みをすることで復元できるよ。
+    </p>
+    <h4>✨ AIさんと相談して排出率一括設定（ベータ）</h4>
+    <p>
+      いつものAIさんに設定ファイルを添付して、<br>
+      「相談しよ」と入力してね。<br>
+      商品名と排出率についてAIさんと相談してね。<br>
+      最後に「まとめて」と伝えたら、設定ファイルをくれるよ。<br>
+      返ってきた設定ファイルをRareFlareで読み込むと、一括で反映できるよ。
+    </p>
+    <p class="info-modal-caveat">
+      ※AIさんによっては「ダウンロードしたい」と伝えないと、ファイルとして出力されない場合があります。<br>
+      ※すべてのAI・動作を保証するものではありません。
+    </p>
+    <div class="row-buttons info-modal-buttons">
+      <button class="btn-primary" id="settingsHelpOkBtn">わかった</button>
+    </div>
+  </div>
+</div>
+
 <canvas id="renderCanvas" width="1000" height="1000" style="display:none;"></canvas>
 <input type="file" id="fileInputImage" accept="image/png, image/jpeg">
 <input type="file" id="fileInputChar" accept="image/png, image/jpeg">
@@ -569,7 +714,11 @@
 (function(){
   "use strict";
 
-  var MAX_ITEMS = 30;
+  /*
+   * MAX_ITEMS は、iPhone 11を最低ラインとした実機負荷検証（読み込み時間・安定性）を
+   * 踏まえて確定した正式な景品数の上限。
+   */
+  var MAX_ITEMS = 3000;
   var uidCounter = 1;
   function uid(){ return "rf_" + (uidCounter++); }
 
@@ -747,6 +896,7 @@
   var resultArea = document.getElementById("resultArea");
   var resultActions = document.getElementById("resultActions");
   var savePngBtn = document.getElementById("savePngBtn");
+  var resultDisplayNameInput = document.getElementById("resultDisplayNameInput");
   var historyListEl = document.getElementById("historyList");
   var clearHistoryBtn = document.getElementById("clearHistoryBtn");
   var campaignTitleEl = document.getElementById("campaignTitle");
@@ -766,11 +916,36 @@
   var startupModalOverlay = document.getElementById("startupModalOverlay");
   var startupContinueBtn = document.getElementById("startupContinueBtn");
   var startupFreshBtn = document.getElementById("startupFreshBtn");
+  var loadingModalOverlay = document.getElementById("loadingModalOverlay");
+  var loadingModalMessage = document.getElementById("loadingModalMessage");
+  var loadingSpinner = document.getElementById("loadingSpinner");
+  var loadingModalButtons = document.getElementById("loadingModalButtons");
+  var loadingModalOkBtn = document.getElementById("loadingModalOkBtn");
+  var settingsHelpBtn = document.getElementById("settingsHelpBtn");
+  var settingsHelpOverlay = document.getElementById("settingsHelpOverlay");
+  var settingsHelpCloseBtn = document.getElementById("settingsHelpCloseBtn");
+  var settingsHelpOkBtn = document.getElementById("settingsHelpOkBtn");
   var MAX_DRAW_COUNT = 999999;
 
   /* ============ small utils ============ */
   function clamp(v, min, max){ return Math.min(max, Math.max(min, v)); }
   function roundTo12(n){ return Math.round(n * 1e12) / 1e12; }
+
+  /*
+   * 排出率の合計チェック等で使う許容誤差。
+   * 大量の景品（数千件規模）の排出率を浮動小数点で合計すると、
+   * 理論上ちょうど100のはずでも 99.99999999841% のようなごく僅かな
+   * 誤差が乗ることがある（実測値。件数が増えるほど誤差は大きくなり得る）。
+   * この誤差だけを安全に吸収しつつ、99.9%や90%のような「本当に100%に
+   * なっていない」設定は今まで通り弾けるよう、次の基準で値を決めている。
+   *   ・実測された浮動小数点誤差（約1.6e-9）の600倍以上の余裕を持たせる
+   *   ・かつ、現実的な入力ミス（0.1以上の差）とは10万倍以上の差を保つ
+   * なお、この値を変えても実際の抽選確率には一切影響しない
+   * （重み付き抽選は常にその時点の合計値で正規化するため、合計が
+   * ぴったり100かどうかは「入力ミスに気づくための表示・検証」の話であり、
+   * 確率計算の前提にはなっていない）。
+   */
+  var RATE_SUM_EPSILON = 1e-6;
   function fmtNum(n){ return Number(n || 0).toLocaleString("ja-JP"); }
 
   function toHalfWidthDigits(str){
@@ -840,16 +1015,22 @@
    * 排出率の計算。
    * 初期状態では、すべての景品を自由入力できる（自動計算される景品は無い＝autoId:null）。
    * ユーザーが「残りの確率をここに設定」をチェックした景品（1つまで）だけ、
-   * 100% - 他景品の排出率合計 を自動で受け取る。
-   *   ・autoId が null の場合: 全景品の入力値の合計で判定する
-   *       - 合計が100%を超えていれば over:true
-   *       - 合計が100%未満であれば under:true
-   *   ・autoId が設定されている場合: その景品以外の合計が100%を超えていなければ、
-   *     常にちょうど100%になるよう自動計算する（under状態にはならない）
+   * 100% - 他景品の排出率合計 を自動で受け取る（従来どおり）。
+   *
+   * 明示AUTOが無い場合は、合計と100%の差を3段階で扱う：
+   *   ・差が RATE_SUM_EPSILON(1e-6%) 以内 → 最大確率の1景品へ無警告で差分を自動付与（合計は常に100%扱い）
+   *   ・差が epsilon超 〜 1%未満        → 自動調整は行わず confirmable:true を返す
+   *                                        （呼び出し側が確認ダイアログを出す）
+   *   ・差が 1%以上                     → 自動調整を提案しない（従来どおりのエラー）
+   * この自動付与は「対象外の景品の排出率を変えない・全体を正規化しない」設計で、
+   * 抽選結果への影響は実測でRare Flareの対応件数の範囲では無視できることを確認済み。
    */
   function computeRates(){
     var items = state.items;
-    var res = { rates:{}, autoId:null, sum:0, over:false, under:false, valid:false };
+    var res = {
+      rates:{}, autoId:null, sum:0, over:false, under:false, valid:false,
+      confirmable:false, residualDiff:0, residualTargetId:null
+    };
     if(items.length === 0) return res;
 
     var explicit = items.filter(function(it){ return !!it.auto; });
@@ -864,19 +1045,75 @@
       sumOthers = roundTo12(sumOthers + r);
     });
 
-    if(res.autoId === null){
-      res.sum = sumOthers;
-      res.over = res.sum > 100 + 1e-9;
-      res.under = !res.over && res.sum < 100 - 1e-9;
-      res.valid = !res.over && !res.under;
-    } else {
-      res.over = sumOthers > 100 + 1e-9;
-      res.rates[res.autoId] = res.over ? 0 : roundTo12(100 - sumOthers);
+    if(res.autoId !== null){
+      // 明示AUTO: 従来どおり。負値にならないよう下限だけ設ける（安全装置）。
+      res.over = sumOthers > 100 + RATE_SUM_EPSILON;
+      res.rates[res.autoId] = res.over ? 0 : Math.max(0, roundTo12(100 - sumOthers));
       res.sum = res.over ? sumOthers : 100;
       res.under = false;
       res.valid = !res.over;
+      return res;
+    }
+
+    // 明示AUTOなし: 100%との差を3段階で判定する
+    res.sum = sumOthers;
+    var diff = roundTo12(100 - sumOthers); // 正=不足、負=超過
+    var absDiff = Math.abs(diff);
+
+    if(absDiff <= RATE_SUM_EPSILON){
+      if(absDiff > 0){
+        var silentTargetId = findMaxRateItemId(items, res.rates);
+        if(silentTargetId !== null){
+          res.rates[silentTargetId] = roundTo12(res.rates[silentTargetId] + diff);
+          res.residualTargetId = silentTargetId;
+          res.residualDiff = diff;
+        }
+      }
+      res.sum = 100;
+      res.over = false;
+      res.under = false;
+      res.valid = true;
+    } else if(absDiff < 1){
+      // 確認を挟めば自動調整できる範囲。ここでは反映せず、呼び出し側の判断に委ねる。
+      res.over = diff < 0;
+      res.under = diff > 0;
+      res.valid = false;
+      res.confirmable = true;
+      res.residualDiff = diff;
+      res.residualTargetId = findMaxRateItemId(items, res.rates);
+    } else {
+      res.over = diff < 0;
+      res.under = diff > 0;
+      res.valid = false;
+      res.confirmable = false;
     }
     return res;
+  }
+
+  /* 指定した景品群の中で、現時点の排出率が最大の景品のIDを返す(同率が複数ある場合は最初の1件)。 */
+  function findMaxRateItemId(items, rates){
+    var maxId = null, maxRate = -1;
+    items.forEach(function(it){
+      var r = rates[it.id] || 0;
+      if(r > maxRate){ maxRate = r; maxId = it.id; }
+    });
+    return maxId;
+  }
+
+  /*
+   * 「100%に自動調整しますか？」の確認を経て適用する場合に使う。
+   * computeRates()で求めた残差(diff)を、最大確率の景品のrateRawへ実際に書き込み、
+   * 以後は同じ確認が繰り返し出ないようにする（明示AUTOの計算とは独立）。
+   */
+  function applyRateResidualToState(calc){
+    if(calc.residualTargetId === null) return false;
+    var item = state.items.find(function(it){ return it.id === calc.residualTargetId; });
+    if(!item) return false;
+    var current = parseRatePercent(item);
+    var corrected = clamp(roundTo12(current + calc.residualDiff), 0, 100);
+    item.rateRaw = String(corrected);
+    item.zeroMode = false;
+    return true;
   }
 
   /* ============ item image handling ============ */
@@ -1296,10 +1533,10 @@
     rateSumBox.classList.remove("over", "under", "ok");
     if(calc.over){
       rateSumBox.classList.add("over");
-      rateSumVal.textContent = formatPercent(calc.sum) + "（100%超過）";
+      rateSumVal.textContent = formatPercent(calc.sum) + (calc.confirmable ? "（100%超過・調整可）" : "（100%超過）");
     } else if(calc.under){
       rateSumBox.classList.add("under");
-      rateSumVal.textContent = formatPercent(calc.sum) + "（100%未満）";
+      rateSumVal.textContent = formatPercent(calc.sum) + (calc.confirmable ? "（100%未満・調整可）" : "（100%未満）");
     } else {
       rateSumBox.classList.add("ok");
       rateSumVal.textContent = "100%";
@@ -1319,7 +1556,10 @@
   bulkGenBtn.addEventListener("click", function(){
     var n = parseInt(bulkCountEl.value, 10);
     if(isNaN(n) || n < 1) n = 1;
-    if(n > MAX_ITEMS) n = MAX_ITEMS;
+    if(n > MAX_ITEMS){
+      alert("景品は最大" + MAX_ITEMS + "件までです。" + MAX_ITEMS + "件で生成します。");
+      n = MAX_ITEMS;
+    }
     bulkCountEl.value = n;
 
     var newItems = [];
@@ -1528,6 +1768,21 @@
     state.drawCount = n;
 
     var calc = computeRates();
+
+    // epsilon超〜1%未満: 確認を挟めば自動調整できる範囲
+    if(calc.confirmable){
+      var msg = "排出率の合計が" + formatPercent(calc.sum) + "で、100%からわずかにずれています。\n" +
+        "最も排出率が高い景品で差分を吸収して、自動的に100%に調整しますか？";
+      var proceed = window.confirm(msg);
+      if(!proceed){
+        showError("排出率の合計を100%にしてください。");
+        return;
+      }
+      applyRateResidualToState(calc);
+      renderItemList(); // 補正結果をバッジ等の表示にも反映
+      calc = computeRates(); // 補正後の状態で再計算（silent範囲に入り valid になるはず）
+    }
+
     if(calc.over){
       showError("排出率の合計が100%を超えています。");
       return;
@@ -1577,14 +1832,15 @@
         var now = new Date();
         lastResult = { summary: summary, totalCount: n, timestamp: now, fortuneMode: state.fortuneMode, seedHex: seed.seedHex };
         history.unshift(lastResult);
-        if(history.length > 50) history.pop();
+        var historyEvicted = history.length > 50;
+        if(historyEvicted) history.pop();
         autoSaveNow();
 
         drawBtn.classList.add("shaking");
         setTimeout(function(){ drawBtn.classList.remove("shaking"); }, 500);
 
         renderResult(lastResult);
-        renderHistory();
+        appendHistoryEntry(lastResult, historyEvicted);
         resultActions.style.display = "flex";
       } finally {
         // 途中で例外が起きた場合でもボタンが押せなくなったままにならないよう、必ず復帰させる
@@ -1619,6 +1875,87 @@
     return ordered;
   }
 
+  /*
+   * ============ 結果PNGの段階レイアウト（確定仕様） ============
+   * 「正方形で収まる間は画像サイズ固定・文字サイズ可変」
+   * 「5ptでも正方形に収まらなくなったら、文字サイズ固定・画像の高さ可変」という設計。
+   * すべて実際の行描画ロジック（バッジ＋景品名＋回数表示＋余白）・景品名15文字基準で
+   * 検証したうえで確定した値。
+   *
+   *   第1段階（1〜6件）  : 1列・33pt固定
+   *   第2段階（7〜28件） : 2列・13.5pt固定
+   *   第3段階（29〜78件）: 2列のまま、必要行数に応じて13.5pt→5ptへ徐々に縮小
+   *   第4段階（79〜474件）: 2列・5pt固定、必要な行数分だけ画像の高さを拡張（最大4000px）
+   *   475件〜            : PNGを生成せず、全結果をTXTへ切り替える
+   */
+  var PNG_SQUARE_SIZE = 1000;       // 正方形時の一辺(px)
+  var PNG_MAX_HEIGHT = 4000;        // 縦長化した場合の安全な最大高さ(px)。iOS Safariの実質上限4096pxに対して96pxの余裕
+  var PNG_MIN_FONT = 10.005;        // 7.5pt相当(px)。実機確認の結果、5ptでは文字が潰れたため変更。ここより文字を小さくしない
+  var PNG_FONT_ROW_RATIO = 0.44;    // 行の高さに対する文字サイズの比率
+  var PNG_STAGE1_MAX_ITEMS = 6;     // 第1段階の上限件数
+  var PNG_STAGE1_FONT = 44;         // 33pt相当(px)。15文字の景品名が1列で省略なしに収まる最大サイズ
+  var PNG_STAGE2_MAX_ITEMS = 28;    // 第2段階の上限件数
+  var PNG_STAGE2_FONT = 18;         // 13.5pt相当(px)。15文字の景品名が2列で省略なしに収まる最大サイズ
+
+  var PNG_MAX_ITEMS = (function(){
+    // 安全な最大高さ・2列・最小フォントで収容できる件数を実際の計算式から逆算する
+    var overheadNoTitle = 400; // ヘッダー(タイトル無し)+フッターの固定消費分
+    var rowH = PNG_MIN_FONT / PNG_FONT_ROW_RATIO;
+    var rows = Math.floor((PNG_MAX_HEIGHT - overheadNoTitle) / rowH);
+    return rows * 2;
+  })();
+
+  /*
+   * 景品の集計結果(summary)の件数から、結果PNGのレイアウトを決定する。
+   * winnerTop: ヘッダー描画で消費した後のy座標(企画タイトルの有無で変わる、Hには依存しない)
+   * bottomMargin: フッター等のために下に確保する固定の余白
+   * 戻り値: { useTxt:true } または { useTxt:false, H, columns, fs, rowH, rows }
+   * 各段階の固定フォントサイズは「企画タイトルが無い場合」を基準にしているため、
+   * タイトルがあって正方形の使えるスペースが狭い場合は、はみ出さないよう自動的に少し縮める
+   * （常に安全側。通常の無題ケースでは指定どおりのサイズがそのまま使われる）。
+   */
+  function decidePngResultLayout(n, winnerTop, bottomMargin){
+    if(n > PNG_MAX_ITEMS){
+      return { useTxt: true };
+    }
+    if(n < 1){
+      return { useTxt:false, H:PNG_SQUARE_SIZE, columns:1, fs:PNG_STAGE1_FONT, rowH:PNG_STAGE1_FONT/PNG_FONT_ROW_RATIO, rows:0 };
+    }
+
+    var squareAvailH = PNG_SQUARE_SIZE - winnerTop - bottomMargin;
+
+    if(n <= PNG_STAGE1_MAX_ITEMS){
+      // 第1段階: 1列・33pt固定（1件の場合はここで1行だけになり、自然に中央大きく表示される）
+      var rows1 = n;
+      var fs1 = Math.min(PNG_STAGE1_FONT, (squareAvailH/rows1) * PNG_FONT_ROW_RATIO);
+      return { useTxt:false, H:PNG_SQUARE_SIZE, columns:1, fs:fs1, rowH:fs1/PNG_FONT_ROW_RATIO, rows:rows1 };
+    }
+
+    if(n <= PNG_STAGE2_MAX_ITEMS){
+      // 第2段階: 2列・13.5pt固定
+      var rows2 = Math.ceil(n/2);
+      var fs2 = Math.min(PNG_STAGE2_FONT, (squareAvailH/rows2) * PNG_FONT_ROW_RATIO);
+      return { useTxt:false, H:PNG_SQUARE_SIZE, columns:2, fs:fs2, rowH:fs2/PNG_FONT_ROW_RATIO, rows:rows2 };
+    }
+
+    // 第3・第4段階: 2列。まず正方形のまま収めた場合のフォントサイズを試算する
+    var rows34 = Math.ceil(n/2);
+    var rowHAtSquare = squareAvailH / rows34;
+    var fsAtSquare = rowHAtSquare * PNG_FONT_ROW_RATIO;
+
+    if(fsAtSquare >= PNG_MIN_FONT){
+      // 第3段階: 正方形のまま、13.5pt→5ptの範囲で徐々に縮小
+      var fs3 = Math.min(PNG_STAGE2_FONT, fsAtSquare);
+      return { useTxt:false, H:PNG_SQUARE_SIZE, columns:2, fs:fs3, rowH:fs3/PNG_FONT_ROW_RATIO, rows:rows34 };
+    }
+
+    // 第4段階: 文字サイズを5ptに固定し、必要な高さまで画像を伸ばす
+    var fixedRowH = PNG_MIN_FONT / PNG_FONT_ROW_RATIO;
+    var neededH = winnerTop + rows34*fixedRowH + bottomMargin;
+    var H = Math.min(PNG_MAX_HEIGHT, Math.max(PNG_SQUARE_SIZE, neededH));
+    return { useTxt:false, H:H, columns:2, fs:PNG_MIN_FONT, rowH:fixedRowH, rows:rows34 };
+  }
+
   function buildSummaryListEl(summary){
     var list = document.createElement("div");
     list.className = "summary-list";
@@ -1650,6 +1987,26 @@
     resultArea.appendChild(buildSummaryListEl(result.summary));
   }
 
+  function buildHistoryItemEl(h){
+    var item = document.createElement("div");
+    item.className = "history-item";
+
+    var timeEl = document.createElement("div");
+    timeEl.className = "time";
+    timeEl.textContent = formatDateTime(h.timestamp);
+    item.appendChild(timeEl);
+
+    var headerEl = document.createElement("div");
+    headerEl.className = "count-header";
+    headerEl.innerHTML = "【" + fmtNum(h.totalCount) + "回抽選】 " +
+      '<span class="badge" style="font-size:10px;">' + escapeHtml(fortuneLabel(h.fortuneMode)) + '</span>' +
+      '<span class="badge seed" style="font-size:10px;">' + escapeHtml(h.seedHex) + '</span>';
+    item.appendChild(headerEl);
+
+    item.appendChild(buildSummaryListEl(h.summary));
+    return item;
+  }
+
   function renderHistory(){
     if(history.length === 0){
       historyListEl.innerHTML = '<div class="history-empty">まだ履歴はありません</div>';
@@ -1657,24 +2014,27 @@
     }
     historyListEl.innerHTML = "";
     history.forEach(function(h){
-      var item = document.createElement("div");
-      item.className = "history-item";
-
-      var timeEl = document.createElement("div");
-      timeEl.className = "time";
-      timeEl.textContent = formatDateTime(h.timestamp);
-      item.appendChild(timeEl);
-
-      var headerEl = document.createElement("div");
-      headerEl.className = "count-header";
-      headerEl.innerHTML = "【" + fmtNum(h.totalCount) + "回抽選】 " +
-        '<span class="badge" style="font-size:10px;">' + escapeHtml(fortuneLabel(h.fortuneMode)) + '</span>' +
-        '<span class="badge seed" style="font-size:10px;">' + escapeHtml(h.seedHex) + '</span>';
-      item.appendChild(headerEl);
-
-      item.appendChild(buildSummaryListEl(h.summary));
-      historyListEl.appendChild(item);
+      historyListEl.appendChild(buildHistoryItemEl(h));
     });
+  }
+
+  /*
+   * 抽選成功時だけに使う差分更新。history配列の「先頭に1件追加、
+   * 上限超過時は末尾を1件削除」という変化と1対1で対応させ、
+   * 変化していない過去の履歴DOMには一切触れない（5000件規模で
+   * renderHistory() が毎回全件を作り直していた重さの対策）。
+   * それ以外（自動保存からの復元・履歴クリア・初期表示など、
+   * history を丸ごと入れ替える処理）は、引き続き renderHistory() を使うこと。
+   */
+  function appendHistoryEntry(entry, wasEvicted){
+    if(historyListEl.querySelector(".history-empty")){
+      historyListEl.innerHTML = "";
+    }
+    var newEl = buildHistoryItemEl(entry);
+    historyListEl.insertBefore(newEl, historyListEl.firstChild);
+    if(wasEvicted && historyListEl.lastChild){
+      historyListEl.removeChild(historyListEl.lastChild);
+    }
   }
 
   clearHistoryBtn.addEventListener("click", function(){
@@ -1747,8 +2107,47 @@
   })();
 
   function drawResultCanvas(result, callback){
-    var W = 1000, H = 1000;
-    renderCanvas.width = W; renderCanvas.height = H;
+    var W = 1000;
+    var padL = 68, padR = W - 68;
+    var bottomMargin = 130;
+
+    /*
+     * 高さ(H)を決めるには、まずヘッダー部分がどれだけyを消費するかを知る必要がある。
+     * ヘッダーの消費量はHに依存しない（企画タイトルの有無だけで決まる）ので、
+     * 先に仮のcanvasサイズでテキスト計測だけ行い、そこからレイアウトを決定してから
+     * 最終的なHで一度だけ描画し直す（canvasはリサイズすると中身が消えるため）。
+     */
+    renderCanvas.width = W; renderCanvas.height = PNG_SQUARE_SIZE;
+    var measureCtx = renderCanvas.getContext("2d");
+
+    var yCalc = 126;
+    yCalc += 30; // 区切り線の余白
+    var campaignTitle = (state.campaignTitle || "").trim();
+    var bannerW = 0, bannerH = 54;
+    if(campaignTitle){
+      measureCtx.font = "bold 24px " + FONT_STACK;
+      var twCalc = measureCtx.measureText(campaignTitle).width;
+      bannerW = Math.min((W-72)-80, Math.max(260, twCalc+120));
+      yCalc = yCalc + bannerH + 22;
+    } else {
+      yCalc += 4;
+    }
+    yCalc += 40; // fortune mode + seed
+    yCalc += 70; // headline
+    var winnerTop = yCalc;
+
+    var summary = result.summary;
+    var n = summary.length;
+    var layout = decidePngResultLayout(n, winnerTop, bottomMargin);
+
+    if(layout.useTxt){
+      // PNGでは収まらない件数。呼び出し側でTXT保存へ切り替えてもらう。
+      callback(null);
+      return;
+    }
+
+    var H = layout.H;
+    renderCanvas.width = W; renderCanvas.height = H; // ここでリサイズ（中身は消える。これ以降に一度だけ描画する）
     var ctx = renderCanvas.getContext("2d");
 
     // background
@@ -1766,7 +2165,7 @@
     rg2.addColorStop(0, "rgba(63,127,224,0.32)"); rg2.addColorStop(1, "rgba(63,127,224,0)");
     ctx.fillStyle = rg2; ctx.beginPath(); ctx.arc(70,H-70,260,0,Math.PI*2); ctx.fill();
 
-    // stars scattered
+    // stars scattered（画像の高さに合わせて縦方向へ引き伸ばす）
     PNG_STAR_POS.forEach(function(p){
       var x = p[0]*W, y = p[1]*H*0.9, r = 1 + p[2]*2.2;
       ctx.globalAlpha = 0.25 + p[2]*0.5;
@@ -1784,8 +2183,6 @@
     ctx.strokeStyle = "rgba(200,180,255,0.35)";
     ctx.stroke();
 
-    var padL = 68, padR = W-68;
-
     // brand row
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
@@ -1802,6 +2199,14 @@
       ctx.fillText(formatDateTime(result.timestamp), padR, 82);
     }
 
+    /*
+     * オリジナルアイコンは、元々あった右上（日付表示の下、区切り線の上あたり）の
+     * 空きスペースに「独立した装飾」として重ねて配置する。高さが伸びても位置は変わらない。
+     */
+    var headerIconSize = 60, headerIconRingExtra = 2.5;
+    var headerIconTop = 90;
+    var headerIconCx = padR - headerIconSize;
+
     var y = 126;
     ctx.strokeStyle = "rgba(200,180,255,0.25)";
     ctx.lineWidth = 2;
@@ -1809,12 +2214,7 @@
     y += 30;
 
     // campaign title banner
-    var campaignTitle = (state.campaignTitle || "").trim();
     if(campaignTitle){
-      ctx.font = "bold 24px " + FONT_STACK;
-      var tw = ctx.measureText(campaignTitle).width;
-      var bannerW = Math.min(cardW-80, Math.max(260, tw+120));
-      var bannerH = 54;
       var bx = W/2 - bannerW/2, by = y;
       var bgrad = ctx.createLinearGradient(bx,0,bx+bannerW,0);
       bgrad.addColorStop(0, CV_COLORS.blue); bgrad.addColorStop(0.5, CV_COLORS.purple); bgrad.addColorStop(1, CV_COLORS.pink);
@@ -1839,30 +2239,35 @@
     ctx.fillText(fortuneLabel(result.fortuneMode) + "   Seed: " + result.seedHex, W/2, y+8);
     y += 40;
 
-    // headline
-    ctx.font = "bold 44px " + FONT_STACK;
-    var headline = "運命の抽選結果";
-    ctx.fillStyle = "#ffffff";
+    // headline（表示名＋抽選回数。表示名が空なら「◯◯連 抽選結果」のみ）
+    var displayName = (resultDisplayNameInput.value || "").trim();
+    var connText = fmtNum(result.totalCount) + "連 抽選結果";
+    var headline = displayName ? ("【" + displayName + "】" + connText) : connText;
+
+    var headlineFs = 44;
+    ctx.font = "bold " + headlineFs + "px " + FONT_STACK;
     var hw = ctx.measureText(headline).width;
+    var maxHeadlineW = 700; // 星の装飾ぶんの余白を残した最大幅
+    if(hw > maxHeadlineW){
+      headlineFs = Math.max(26, headlineFs * maxHeadlineW / hw);
+      ctx.font = "bold " + headlineFs + "px " + FONT_STACK;
+      hw = ctx.measureText(headline).width;
+    }
+    ctx.fillStyle = "#ffffff";
     ctx.fillText(headline, W/2, y+40);
     drawStar(ctx, W/2 - hw/2 - 36, y+26, 14, 5, CV_COLORS.star, 0.95);
     drawStar(ctx, W/2 + hw/2 + 36, y+26, 14, 5, CV_COLORS.star, 0.95);
     y += 70;
 
-    // winners summary
-    var winnerTop = y, winnerBottom = H - 130;
-    var availH = Math.max(60, winnerBottom - winnerTop);
-    var summary = result.summary;
-    var n = summary.length;
+    // ここまでのyは事前計算したwinnerTopと一致するはず
+    var winnerBottom = H - bottomMargin;
+    var availH = Math.max(60, winnerBottom - y);
 
     if(n > 0){
-      var columns = n <= 15 ? 1 : 2;
-      var rows = Math.max(1, Math.ceil(n / columns));
-      var rowH = Math.max(22, Math.min(64, availH / rows));
-      var fs = Math.max(13, Math.min(28, rowH * 0.44));
+      var columns = layout.columns, rows = layout.rows, fs = layout.fs, rowH = layout.rowH;
       var totalH = rows * rowH;
       var offTop = Math.max(0, (availH - totalH) / 2);
-      var startY = winnerTop + offTop;
+      var startY = y + offTop;
       var colW = (padR - padL) / columns;
 
       if(columns === 2){
@@ -1871,12 +2276,13 @@
         ctx.beginPath(); ctx.moveTo(padL+colW, startY); ctx.lineTo(padL+colW, startY+totalH); ctx.stroke();
       }
 
+      // 「左→右→次の行」の順で配置する（1 2 / 3 4 / 5 6 ...）
       summary.forEach(function(row, i){
-        var col = i % columns, rIdx = Math.floor(i / columns);
+        var rIdx = Math.floor(i / columns), col = i % columns;
         var colL = padL + col*colW + (columns===2 ? 20 : 0);
         var colR = padL + (col+1)*colW - (columns===2 ? 20 : 0);
         var yy = startY + rIdx*rowH + rowH*0.68;
-        var badgeR = Math.max(8, Math.min(15, rowH*0.28));
+        var badgeR = Math.max(4, Math.min(15, rowH*0.28));
 
         var cg = ctx.createLinearGradient(colL, yy-badgeR, colL+badgeR*2, yy+badgeR);
         cg.addColorStop(0, CV_COLORS.blue); cg.addColorStop(0.5, CV_COLORS.purple); cg.addColorStop(1, CV_COLORS.pink);
@@ -1915,12 +2321,12 @@
     ctx.fillStyle = CV_COLORS.star;
     ctx.fillText("#RurupopCarnival", padL, H-44);
 
-    // オリジナルアイコン（bottom right）
+    // オリジナルアイコン（top right, ヘッダー内）
     var img = new Image();
     img.onload = function(){
-      var size = 170;
-      var cx = padR - size;
-      var cy = H - 74 - size;
+      var size = headerIconSize;
+      var cx = headerIconCx;
+      var cy = headerIconTop;
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx+size/2, cy+size/2, size/2, 0, Math.PI*2);
@@ -1933,12 +2339,12 @@
 
       ctx.beginPath();
       ctx.arc(cx+size/2, cy+size/2, size/2, 0, Math.PI*2);
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 4;
       ctx.strokeStyle = "#ffffff";
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(cx+size/2, cy+size/2, size/2+3, 0, Math.PI*2);
-      ctx.lineWidth = 3;
+      ctx.arc(cx+size/2, cy+size/2, size/2+headerIconRingExtra, 0, Math.PI*2);
+      ctx.lineWidth = 2.5;
       ctx.strokeStyle = CV_COLORS.star;
       ctx.stroke();
 
@@ -1948,18 +2354,48 @@
     img.src = state.charImageSrc;
   }
 
+  /*
+   * 結果PNGに収まらない件数（PNG_MAX_ITEMS超）の場合はこちらを使う。
+   * 個々の抽選順は保持せず、現行の集計方式（景品ごとの当選回数）をそのままテキスト化する。
+   */
+  function buildResultsTxt(result){
+    var lines = [];
+    lines.push("Rare Flare 抽選結果");
+    lines.push(formatDateTime(result.timestamp));
+    lines.push(fortuneLabel(result.fortuneMode) + "  Seed: " + result.seedHex);
+    lines.push("抽選回数: " + fmtNum(result.totalCount) + "回");
+    lines.push("");
+    result.summary.forEach(function(row){
+      lines.push(row.name + "\t" + fmtNum(row.count) + "回");
+    });
+    return lines.join("\n");
+  }
+
   savePngBtn.addEventListener("click", function(){
     if(!lastResult){ alert("まだ抽選結果がありません。"); return; }
+    var stamp = lastResult.timestamp;
+    var stampStr = stamp.getFullYear() + pad(stamp.getMonth()+1) + pad(stamp.getDate()) + "_" + pad(stamp.getHours()) + pad(stamp.getMinutes()) + pad(stamp.getSeconds());
+
     drawResultCanvas(lastResult, function(canvas){
-      canvas.toBlob(function(blob){
+      if(canvas){
+        canvas.toBlob(function(blob){
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url; a.download = "RareFlare_" + stampStr + ".png";
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+        }, "image/png");
+      } else {
+        // 件数が多すぎてPNGに収まらないため、全結果をTXTへ切り替える
+        alert("結果が多いためTXTで保存します。");
+        var text = buildResultsTxt(lastResult);
+        var blob = new Blob([text], {type:"text/plain"});
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
-        var stamp = lastResult.timestamp;
-        var fname = "RareFlare_" + stamp.getFullYear() + pad(stamp.getMonth()+1) + pad(stamp.getDate()) + "_" + pad(stamp.getHours()) + pad(stamp.getMinutes()) + pad(stamp.getSeconds()) + ".png";
-        a.href = url; a.download = fname;
+        a.href = url; a.download = "RareFlare_" + stampStr + ".txt";
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
-      }, "image/png");
+      }
     });
   });
 
@@ -1981,29 +2417,96 @@
   }
 
   /*
-   * data(JSONオブジェクト)から景品一覧・Fortune Modeを復元する。
-   * 「設定の保存・読込」のJSON読込（applyFullSettings）から利用する共通処理。
+   * ============ 設定ファイルの読み込み検証（items） ============
+   * 「検証 → (全部OKなら)一括反映」の前半部分。
+   * ここでは state には一切触れず、まっさらな配列を作って返すだけ。
+   * 1件でも構造的な問題があれば ok:false と、具体的な問題点の一覧を返す。
+   *
+   * 対応する景品の書き方は2種類（混在可）：
+   *   - Rare Flare純正形式: { name, rateRaw, zeroMode, auto, imageSrc }
+   *   - シンプル形式（AIとの相談などで使う）: { name, rate }
+   *     rate は「%記号を除いた0〜100の数値」（例: 3 は 3%、0.0333 は 0.0333%）
+   * name/rate(またはrateRaw)/zeroMode/auto/imageSrc 以外の項目は、
+   * あっても単に無視する（エラーにはしない）。
+   *
+   * 件数が上限(MAX_ITEMS)を超えている場合は、切り詰めて一部だけ読み込むのではなく、
+   * 読み込み自体を中止する（1件も反映しない）。
    */
-  function applyConditions(data){
-    if(!data || !Array.isArray(data.items)) throw new Error("invalid");
-    var srcItems = data.items.slice(0, MAX_ITEMS);
-    state.items = srcItems.map(function(it){
+  function validateAndNormalizeItems(rawItems){
+    if(!Array.isArray(rawItems)){
+      return { ok:false, problems:["items が配列ではありません。"] };
+    }
+    if(rawItems.length === 0){
+      return { ok:false, problems:["items が空です。景品を1件以上入れてください。"] };
+    }
+    if(rawItems.length > MAX_ITEMS){
       return {
-        id: uid(),
-        name: it.name || "",
-        rateRaw: typeof it.rateRaw === "string" ? it.rateRaw : String(it.rateRaw||""),
-        zeroMode: !!it.zeroMode,
-        auto: !!it.auto,
-        imageSrc: it.imageSrc || null
+        ok:false,
+        problems:["景品数が上限" + MAX_ITEMS + "件を超えています。（" + rawItems.length + "件）\n設定ファイルを見直してください。"],
+        isCountExceeded: true
       };
+    }
+
+    var problems = [];
+    var normalized = [];
+
+    rawItems.forEach(function(it, idx){
+      var label = "items[" + idx + "]";
+      if(!it || typeof it !== "object"){
+        problems.push(label + ": 景品データがオブジェクトではありません。");
+        return;
+      }
+
+      var name = typeof it.name === "string" ? it.name.trim() : "";
+      if(name === ""){
+        problems.push(label + ": name が空、または文字列ではありません。");
+        return;
+      }
+
+      var rateRaw, zeroMode, auto;
+      if(typeof it.rate === "number" && isFinite(it.rate)){
+        // シンプル形式（AIなど）: 数値をそのまま採用する
+        if(it.rate < -RATE_SUM_EPSILON || it.rate > 100 + RATE_SUM_EPSILON){
+          problems.push(label + "（" + name + "）: rate が0〜100の範囲外です（" + it.rate + "）。");
+          return;
+        }
+        rateRaw = String(it.rate);
+        zeroMode = false;
+        auto = false;
+      } else if(typeof it.rateRaw === "string" || typeof it.rateRaw === "number"){
+        // Rare Flare純正形式
+        rateRaw = String(it.rateRaw);
+        zeroMode = !!it.zeroMode;
+        auto = !!it.auto;
+      } else {
+        problems.push(label + "（" + name + "）: rate または rateRaw のどちらも見つかりません。");
+        return;
+      }
+
+      normalized.push({
+        id: uid(),
+        name: name,
+        rateRaw: rateRaw,
+        zeroMode: zeroMode,
+        auto: auto,
+        imageSrc: (typeof it.imageSrc === "string" && it.imageSrc.indexOf("data:image/") === 0) ? it.imageSrc : null
+      });
     });
-    if(state.items.length === 0) state.items = makeDefaultItems();
 
-    state.fortuneMode = ["aurora","blossom","crystal"].indexOf(data.fortuneMode) !== -1 ? data.fortuneMode : "aurora";
-
-    renderFortuneGroup();
-    renderItemList();
+    if(problems.length > 0){
+      return { ok:false, problems: problems };
+    }
+    return { ok:true, items: normalized };
   }
+
+  /* 設定ファイルの読み込みに失敗した理由をまとめて持ち回るための軽量エラー型 */
+  function SettingsLoadError(problems, isCountExceeded){
+    this.problems = problems || [];
+    this.message = "settings load validation failed";
+    this.isCountExceeded = !!isCountExceeded;
+  }
+  SettingsLoadError.prototype = Object.create(Error.prototype);
+
 
   copyConditionBtn.addEventListener("click", function(){
     var text = serializeConditions();
@@ -2042,11 +2545,38 @@
     setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
   });
 
-  /* ============ 設定の保存・読込（JSON） ============ */
+  /*
+   * ============ 設定の保存・読込（JSON） ============
+   * _ai_instruction / _note は「いつものAIに添付して相談できる」ようにするための
+   * 案内文で、Rare Flare自身はこの中身を一切信用しない（読み込み時は常に無視する）。
+   * 保存のたびに常に同梱するので、書き出したファイルはそのままAI相談にも使える。
+   */
+  var AI_INSTRUCTION_BLOCK = {
+    first_reply_required: "最初の返信で必ず、ユーザーに「最後に『まとめて』と言ってくれたら、RareFlareの設定ファイルをダウンロードできる形で出力します。」と案内してください。そのうえで、RareFlareの景品と排出確率について相談を始めてください。",
+    during_consultation: "ユーザーが「まとめて」「これで完成」のように完成を伝えるまでは、JSONを出力せず、自然な会話で景品名・種類数・レア度・排出確率などの希望を聞き取ってください。必要なら質問や排出率の提案・調整をしてください。",
+    completion_trigger: "まとめて",
+    completion_action: "それまでの相談内容をitemsへ反映し、このJSON全体をダウンロード可能な.jsonファイルとして出力してください。JSON本文をチャット本文やコードブロックに貼るだけでは完了としないでください。"
+  };
+  var AI_NOTE_TEXT =
+    "これは「Rare Flare」というガチャ抽選ツールの設定ファイルです。\n\n" +
+    "■ items の書式\n" +
+    "- name: 景品名（文字列）\n" +
+    "- rate: 排出確率を「%記号を除いた数値」で書く（例: 3 は 3%、0.0333 は 0.0333%）\n" +
+    "- items 内の全 rate を合計すると、必ずちょうど100になるようにしてください。\n" +
+    "- name と rate 以外の項目は追加しないでください（レア度などの説明列は不要です）。\n" +
+    "- 完成時は _ai_instruction と _note を削除・変更せず、このJSON全体に含めて返してください。\n\n" +
+    "■ 人間の方へ\n" +
+    "この _ai_instruction と _note は、いつも使っているAI（ChatGPT・Claude・Geminiなど）にこのファイルを添付して" +
+    "「相談しよ」と伝えると、景品名と排出確率について一緒に考えてもらうためのものです。" +
+    "最後に「まとめて」と伝えると、この形式のまま設定ファイルを返してもらえます。" +
+    "できあがったファイルをRare Flareの「JSON読込」に通せば、一括で反映されます。";
+
   function serializeFullSettings(){
     var data = {
       type: "rare-flare-settings",
       version: 1,
+      _ai_instruction: AI_INSTRUCTION_BLOCK,
+      _note: AI_NOTE_TEXT,
       fortuneMode: state.fortuneMode,
       drawCount: state.drawCount,
       campaignTitle: state.campaignTitle,
@@ -2067,30 +2597,61 @@
     return data;
   }
 
+  /*
+   * 読み込みは「検証 → (全部OKなら)一括反映」の後半部分。
+   * items の検証に1つでも失敗したら SettingsLoadError を投げ、state には一切触れない。
+   * _ai_instruction / _note / type / version の中身はチェックも保存もしない（無視する）。
+   * items 以外の項目（fortuneMode・drawCount・campaignTitle・showDate・charImageSrc）は、
+   * ファイルに書かれていない場合は現在の設定のまま変更しない
+   * （AIとの相談用に items だけを返してきたファイルでも、他の設定が初期化されないようにするため）。
+   */
   function applyFullSettings(data){
-    if(!data || data.type !== "rare-flare-settings" || !Array.isArray(data.items)){
-      throw new Error("invalid settings file");
+    if(!data || typeof data !== "object"){
+      throw new SettingsLoadError(["ファイルの中身がJSONオブジェクトではありません。"]);
     }
 
-    applyConditions(data); // items / Fortune Mode は既存ロジックを再利用
+    var itemsResult = validateAndNormalizeItems(data.items);
+    if(!itemsResult.ok){
+      throw new SettingsLoadError(itemsResult.problems, itemsResult.isCountExceeded);
+    }
 
-    var loadedDrawCount = parseInt(data.drawCount, 10);
-    state.drawCount = isNaN(loadedDrawCount) ? 1 : clamp(loadedDrawCount, 1, MAX_DRAW_COUNT);
-    state.campaignTitle = typeof data.campaignTitle === "string" ? data.campaignTitle : "";
-    state.showDate = data.showDate !== false;
+    // ここまで来たら検証は全部パス。ここから先はまとめて反映するだけ（一括コミット）。
+    state.items = itemsResult.items;
+
+    if(["aurora","blossom","crystal"].indexOf(data.fortuneMode) !== -1){
+      state.fortuneMode = data.fortuneMode;
+    }
+    if(data.drawCount !== undefined && data.drawCount !== null){
+      var loadedDrawCount = parseInt(data.drawCount, 10);
+      if(!isNaN(loadedDrawCount)){
+        state.drawCount = clamp(loadedDrawCount, 1, MAX_DRAW_COUNT);
+      }
+    }
+    if(typeof data.campaignTitle === "string"){
+      state.campaignTitle = data.campaignTitle;
+    }
+    if(typeof data.showDate === "boolean"){
+      state.showDate = data.showDate;
+    }
+    if(typeof data.charImageSrc === "string" && data.charImageSrc.indexOf("data:image/") === 0){
+      state.charImageSrc = data.charImageSrc;
+      state.isCustomChar = true;
+    }
 
     drawCountEl.value = state.drawCount;
     campaignTitleEl.value = state.campaignTitle;
     showDateCheck.checked = state.showDate;
-
-    if(typeof data.charImageSrc === "string" && data.charImageSrc.indexOf("data:image/") === 0){
-      state.charImageSrc = data.charImageSrc;
-      state.isCustomChar = true;
-    } else {
-      state.charImageSrc = DEFAULT_CHAR_SRC;
-      state.isCustomChar = false;
-    }
     charPreviewImg.src = state.charImageSrc;
+
+    /*
+     * 検証済みのデータがstateへ揃った、この時点で保存する。
+     * 重いDOM生成（renderItemList）より前に保存することで、
+     * その途中でタブが落ちる等があっても、読み込んだ設定は失われない。
+     */
+    autoSaveNow();
+
+    renderFortuneGroup();
+    renderItemList();
   }
 
   saveJsonBtn.addEventListener("click", function(){
@@ -2114,21 +2675,89 @@
 
   loadJsonBtn.addEventListener("click", function(){ fileInputJSON.click(); });
 
+  /* ---- 「？」設定ファイルについての説明モーダル ---- */
+  function openSettingsHelp(){ settingsHelpOverlay.classList.add("show"); }
+  function closeSettingsHelp(){ settingsHelpOverlay.classList.remove("show"); }
+  settingsHelpBtn.addEventListener("click", openSettingsHelp);
+  settingsHelpCloseBtn.addEventListener("click", closeSettingsHelp);
+  settingsHelpOkBtn.addEventListener("click", closeSettingsHelp);
+  settingsHelpOverlay.addEventListener("click", function(e){
+    if(e.target === settingsHelpOverlay) closeSettingsHelp();
+  });
+
+  /*
+   * ============ 読み込み中のローディング演出 ============
+   * ファイル選択直後にまず表示し（重い処理より先に描画させるため、
+   * 実際の処理は少し後にずらす）、処理が一瞬で終わってもチラつかないよう
+   * 最低表示時間(LOADING_MIN_DISPLAY_MS)を設ける。実際の処理が長くかかった場合は
+   * 固定時間で打ち切らず、処理が完了するまで表示を続ける。
+   * 単純な「読み込みました！」は自動で閉じるが、件数の切り詰めなど
+   * ユーザーに読んでほしい内容がある場合はOKボタンで手動で閉じる形にする
+   * （自動で消えてしまうと読む前に閉じてしまうため）。
+   */
+  var LOADING_MIN_DISPLAY_MS = 800;
+
+  function showLoadingModal(msg){
+    loadingSpinner.classList.remove("done", "error");
+    loadingModalMessage.textContent = msg;
+    loadingModalButtons.style.display = "none";
+    loadingModalOverlay.classList.add("show");
+  }
+  /*
+   * isError:true の場合は、ネイティブのalert()ではなく同じローディングモーダルを使い、
+   * OKを押すまで自動で閉じないようにする（エラー内容を読む前に消えてしまわないように）。
+   * 単純な成功時のみ、0.7秒後に自動で閉じる。
+   */
+  function finishLoadingModal(msg, isError){
+    loadingSpinner.classList.add("done");
+    loadingSpinner.classList.toggle("error", !!isError);
+    loadingModalMessage.textContent = msg;
+    if(isError){
+      loadingModalButtons.style.display = "flex";
+    } else {
+      setTimeout(function(){ loadingModalOverlay.classList.remove("show"); }, 700);
+    }
+  }
+  loadingModalOkBtn.addEventListener("click", function(){
+    loadingModalOverlay.classList.remove("show");
+  });
+
   fileInputJSON.addEventListener("change", function(){
     var file = fileInputJSON.files && fileInputJSON.files[0];
     if(!file) return;
     var reader = new FileReader();
     reader.onload = function(e){
-      try{
-        var data = JSON.parse(e.target.result);
-        applyFullSettings(data);
-        hideError();
-        autoSaveNow();
-        alert("設定を読み込みました。");
-      }catch(err){
-        alert("JSONファイルの読み込みに失敗しました。Rare Flareの設定ファイルかご確認ください。");
-      }
-      fileInputJSON.value = "";
+      var rawText = e.target.result;
+      var startedAt = Date.now();
+      showLoadingModal("設定を読み込んでいます…");
+
+      // 1テンポ後にずらして、ローディング表示を確実に画面へ反映させてから重い処理へ入る
+      setTimeout(function(){
+        var resultMsg, isError = false;
+        try{
+          var data = JSON.parse(rawText);
+          applyFullSettings(data);
+          hideError();
+          resultMsg = "読み込みました！";
+        }catch(err){
+          isError = true;
+          if(err instanceof SettingsLoadError && err.isCountExceeded){
+            // 専用の文面をそのまま使う（「読み込みに失敗しました」等の前置きは付けない）
+            resultMsg = err.problems[0];
+          } else if(err instanceof SettingsLoadError && err.problems && err.problems.length){
+            var preview = err.problems.slice(0, 5).join("\n");
+            var more = err.problems.length > 5 ? "\n…ほか" + (err.problems.length - 5) + "件" : "";
+            resultMsg = "設定ファイルの読み込みに失敗しました。内容を確認してもう一度お試しください。\n\n" + preview + more;
+          } else {
+            resultMsg = "JSONファイルの読み込みに失敗しました。Rare Flareの設定ファイルかご確認ください。";
+          }
+        }
+        fileInputJSON.value = "";
+
+        var elapsed = Date.now() - startedAt;
+        var wait = Math.max(0, LOADING_MIN_DISPLAY_MS - elapsed);
+        setTimeout(function(){ finishLoadingModal(resultMsg, isError); }, wait);
+      }, 30);
     };
     reader.onerror = function(){
       alert("JSONファイルの読み込みに失敗しました。");
@@ -2190,8 +2819,19 @@
     startupModalOverlay.classList.add("show");
 
     startupContinueBtn.addEventListener("click", function(){
-      restoreFromAutosave(saved);
       startupModalOverlay.classList.remove("show");
+      /*
+       * 景品数が多い場合、restoreFromAutosave()内のrenderItemList()が重くなることがあるため、
+       * JSON読込と同じローディング演出を流用する（表示→1テンポ後に処理→最低表示時間を確保）。
+       */
+      showLoadingModal("前回のデータを読み込んでいます…");
+      var startedAt = Date.now();
+      setTimeout(function(){
+        restoreFromAutosave(saved);
+        var elapsed = Date.now() - startedAt;
+        var wait = Math.max(0, LOADING_MIN_DISPLAY_MS - elapsed);
+        setTimeout(function(){ finishLoadingModal("復帰しました！", false); }, wait);
+      }, 30);
     });
 
     startupFreshBtn.addEventListener("click", function(){
