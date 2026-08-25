@@ -405,11 +405,10 @@
         <button class="btn ghost danger icon sm" id="s2Delete" title="削除"><span class="icon-slot" data-icon="delete"><svg viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg"><path d="M565.35,741.8l-330.55.13c-29.1.01-50.07-28.59-52.96-54.29l-44.56-396.61c-24.11-4.46-43.86-21.9-44.17-47.26l-.7-57.37c-.25-20.3,16.63-41.3,38.19-41.35l124.49-.31,2.92-41.18c1.44-20.3,25.64-45.28,48.26-45.3l182.36-.2c41.58-.05,64.99,43.43,55.13,85.91l112.42.63c23.77.13,50.98,12.4,51.12,39.96l.29,58.53c.13,25.26-17.91,45.85-45.34,47.75l-42.65,392.37c-2.87,26.42-21.01,58.57-54.25,58.58ZM495.83,144.47c2.36-25.67-2.86-33.49-16.36-40.79l-163.6.43c-11.18,10.32-12.85,29.11-7.43,40.74l187.39-.37ZM659.13,244.02l.14-53.33-515.59-.03-.48,53.33,515.92.03ZM553.96,697.32c7.73-3.96,12.26-8.96,14.54-15.82l41.36-391.21-419.93.16,42.26,380.47c1.33,12.32,6.03,22.09,16.73,26.38l305.03.02Z"/><path fill="#fff" d="M325.91,626.66l-16.6-233.95c-.8-11.33.12-24.26-3.64-33.86-4.8-12.25-20.67-16.52-29.98-13.6-11.42,3.59-17.66,15.12-16.61,28.37l20.57,261.3c1.27,16.1,15.85,25.01,27.46,22.85,15.49-2.88,20.04-13.65,18.8-31.1ZM423.76,632.44v-266.65c-.01-12.91-14.12-21.5-24.78-21.92-7.84-.31-24.54,8.01-24.55,18.46l-.24,273.3c3.69,14.26,15.04,23.31,28.19,22.05,10.68-1.03,21.39-12.43,21.39-25.23ZM522.61,630.4l19.08-256.91c1.22-16.39-9.45-28.58-24.7-29.01-15.95-.45-23.28,13.27-24.31,29.17l-16.47,254.93c-1.07,16.57,6.53,28.88,21.19,29.32,17.13.52,23.78-8.27,25.21-27.51Z"/><path d="M423.76,632.44c0,12.8-10.71,24.2-21.39,25.23-13.14,1.27-24.5-7.79-28.19-22.05l.24-273.3c0-10.44,16.71-18.77,24.55-18.46,10.66.42,24.77,9.01,24.77,21.92v266.65Z"/><path d="M325.91,626.66c1.24,17.45-3.31,28.22-18.8,31.1-11.61,2.16-26.19-6.75-27.46-22.85l-20.57-261.3c-1.04-13.25,5.19-24.78,16.61-28.37,9.31-2.92,25.18,1.35,29.98,13.6,3.76,9.6,2.84,22.53,3.64,33.86l16.6,233.95Z"/><path d="M522.61,630.4c-1.43,19.24-8.08,28.02-25.21,27.51-14.66-.44-22.26-12.75-21.19-29.32l16.47-254.93c1.03-15.9,8.35-29.62,24.31-29.17,15.25.43,25.92,12.62,24.7,29.01l-19.08,256.91Z"/></svg></span></button>
       </div>
 
-      <!-- 行2：形／色／文字色（現在値は表示せず、押すと選択用の別窓を開く） -->
+      <!-- 行2：形／色（現在値は表示せず、押すと選択用の別窓を開く） -->
       <div class="row3" style="margin-top:7px;">
         <button class="btn ghost sm" id="s2ShapeBtn">形</button>
         <button class="btn ghost sm" id="s2ColorBtn">色</button>
-        <button class="btn ghost sm" id="s2TextColorBtn">文字色</button>
       </div>
       <p class="hint" id="s2ShapeAutoHint" style="display:none;">形：自動（配置した形から自動生成）</p>
 
@@ -426,10 +425,16 @@
       </div>
       <input type="number" id="s2CondTarget" value="100">
 
-      <!-- 行4：条件位置 -->
+      <!-- 行4：文字の色／文字の大きさ -->
+      <div class="row3" style="margin-top:8px;">
+        <button class="btn ghost sm" id="s2TextColorBtn">文字の色</button>
+        <button class="btn ghost sm" id="s2FontSizeBtn">文字の大きさ</button>
+      </div>
+
+      <!-- 行5：文字位置 -->
       <div class="btn-row" style="margin-top:8px;">
-        <button class="btn ghost sm" id="s2CondPosEdit">条件の位置を調整</button>
-        <button class="btn ghost sm" id="s2CondPosReset">条件の位置を戻す</button>
+        <button class="btn ghost sm" id="s2CondPosEdit">文字の位置を調整</button>
+        <button class="btn ghost sm" id="s2CondPosReset">文字の位置を戻す</button>
       </div>
       </div><!-- /#s2CardBody -->
     </div>
@@ -586,6 +591,16 @@
     <div class="btn-row" id="wmOpacityList" style="flex-direction:column; align-items:stretch; gap:8px;"></div>
     <div class="modal-actions" style="margin-top:14px;">
       <button class="btn ghost sm" id="wmOpacityPickerClose">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="fontSizePickerOverlay">
+  <div class="modal-card">
+    <h3>文字の大きさを選ぶ</h3>
+    <div class="btn-row" id="fontSizeList" style="flex-direction:column; align-items:stretch; gap:8px;"></div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn ghost sm" id="fontSizePickerClose">閉じる</button>
     </div>
   </div>
 </div>
@@ -1005,7 +1020,7 @@ function createSticker(shape, xRatio, yRatio){
   return {
     id: uid(), kind:'shape', shape, x:xRatio, y:yRatio, scale:0.2, scaleY:0.2, rot:0,
     color: COLORS[0], state:'stick', hidden:false, editLock:false, autoUsed:false,
-    cond: { enabled:true, name:'', hasProgress:true, current:100, target:100, showCond:true, showProgress:true, offX:0, offY:0, textColor:'#2A2A2A' }
+    cond: { enabled:true, name:'', hasProgress:true, current:100, target:100, showCond:true, showProgress:true, offX:0, offY:0, textColor:'#2A2A2A', fontSizeStep:2 }
   };
 }
 function currentViewCenterRatio(){
@@ -1293,8 +1308,9 @@ function renderConditionLabels(){
     if(!showName && !showProg) return; // 両方なしなら何も表示しない
     const rx = st.x + st.cond.offX, ry = st.y + st.cond.offY;
     const pos = ratioToLocalPx(cb, rx, ry);
-    const fontPx = Math.max(14, baseW*0.022); // ズームは親要素のtransform:scaleが担うので、ここでは掛けない（二重適用を避ける）
-    const progPx = Math.max(11, baseW*0.018);
+    const fsMult = FONT_SIZE_MULT[st.cond.fontSizeStep] || 1.0;
+    const fontPx = Math.max(14, baseW*0.022) * fsMult; // ズームは親要素のtransform:scaleが担うので、ここでは掛けない（二重適用を避ける）
+    const progPx = Math.max(11, baseW*0.018) * fsMult;
     const div = document.createElement('div');
     div.className = 'cond-label' + (state.condEditMode && st.id===state.selectedId ? ' editable' : '');
     div.style.left = pos.x+'px'; div.style.top = pos.y+'px';
@@ -1389,7 +1405,7 @@ function sheetGenerate(){
   const ew = state.image.effW||1, eh = state.image.effH||1, shortSide = Math.min(ew,eh);
   const st = { id: uid(), kind:'sheet', x:0.5, y:0.5, scale: ew/shortSide, scaleY: eh/shortSide, rot:0, color:COLORS[0], state:'stick',
     hidden:false, editLock:true, autoUsed:false, dataURL: result.dataURL, maskImg: result.maskImg, // 生成直後は誤操作防止のためロックしておく（🔒でいつでも解除可）
-    cond: { enabled:true, name:'', hasProgress:true, current:100, target:100, showCond:true, showProgress:true, offX:0, offY:0, textColor:'#2A2A2A' } };
+    cond: { enabled:true, name:'', hasProgress:true, current:100, target:100, showCond:true, showProgress:true, offX:0, offY:0, textColor:'#2A2A2A', fontSizeStep:2 } };
   state.stickers.unshift(st); // 最背面である必要はないが、視認性のため慣習的に先頭寄りに置く
   selectSticker(st.id);
   afterStructureChange();
@@ -1463,6 +1479,7 @@ function syncStep2Card(){
   autoGrowTextarea($('#s2CondName'));
   $('#s2ProgDisable').checked = !c.hasProgress;
   $('#s2CondTarget').value = c.target;
+  syncCondPosEditBtn();
 
   syncLayerPanel();
 }
@@ -1825,6 +1842,27 @@ function buildWmOpacityPicker(){
 }
 $('#wmOpacityBtn').addEventListener('click', ()=>{ buildWmOpacityPicker(); $('#wmOpacityPickerOverlay').classList.add('show'); }); // 同上：開く直前に必ず作り直す
 $('#wmOpacityPickerClose').addEventListener('click', ()=> $('#wmOpacityPickerOverlay').classList.remove('show'));
+
+// 文字の大きさ：1〜5の5段階。2＝これまでの標準サイズ（倍率1.0）を基準に、まずは自然な等比っぽい刻みで実装。実機を見て後日調整可
+const FONT_SIZE_MULT = { 1:0.75, 2:1.0, 3:1.4, 4:2.0, 5:2.8 }; // 旧「5」(2.0)を新「4」に据え、1・2はそのまま、3・5は2→4の比率(約1.4倍刻み)を伸ばして再設定
+function buildFontSizePicker(){
+  const st = getSticker(state.selectedId); if(!st) return;
+  const current = st.cond.fontSizeStep || 2;
+  const list = $('#fontSizeList'); list.innerHTML = '';
+  [1,2,3,4,5].forEach(step=>{
+    const b = document.createElement('button'); b.className='btn ghost sm'; b.textContent=String(step);
+    if(current===step) b.classList.add('on');
+    b.addEventListener('click', ()=>{
+      const st2 = getSticker(state.selectedId); if(st2){ st2.cond.fontSizeStep = step; }
+      $('#fontSizePickerOverlay').classList.remove('show');
+      renderConditionLabels(); scheduleAutosave();
+    });
+    list.appendChild(b);
+  });
+}
+$('#s2FontSizeBtn').addEventListener('click', ()=>{ buildFontSizePicker(); $('#fontSizePickerOverlay').classList.add('show'); });
+$('#fontSizePickerClose').addEventListener('click', ()=> $('#fontSizePickerOverlay').classList.remove('show'));
+
 $('#wmEnable').addEventListener('change', (e)=>{
   state.watermark.enabled = e.target.checked;
   $('#wmOptions').style.display = e.target.checked ? 'block' : 'none';
@@ -2049,7 +2087,18 @@ $('#s2CondName').addEventListener('change', scheduleAutosave);
 $('#s2ProgDisable').addEventListener('change', (e)=>{ const st=getSticker(state.selectedId); if(st){ st.cond.hasProgress=!e.target.checked; renderConditionLabels(); scheduleAutosave(); } });
 $('#s2CondTarget').addEventListener('input', (e)=>{ const st=getSticker(state.selectedId); if(st){ st.cond.target=+e.target.value; st.cond.current=st.cond.target; renderConditionLabels(); } }); // STEP2では現在値の編集UIがないため、目標値と常に同じ値に揃えておく（STEP3で初めて分離して編集する）
 $('#s2CondTarget').addEventListener('change', scheduleAutosave);
-$('#s2CondPosEdit').addEventListener('click', ()=>{ state.condEditMode = !state.condEditMode; renderConditionLabels(); toast(state.condEditMode?'条件表示をドラッグして位置を調整できます':'条件位置の編集を終了しました'); });
+$('#s2CondPosEdit').addEventListener('click', ()=>{
+  state.condEditMode = !state.condEditMode;
+  syncCondPosEditBtn();
+  renderConditionLabels();
+  toast(state.condEditMode?'文字表示をドラッグして位置を調整できます':'位置調整を終了しました');
+});
+function syncCondPosEditBtn(){
+  const btn = $('#s2CondPosEdit');
+  btn.classList.toggle('primary', state.condEditMode);
+  btn.classList.toggle('ghost', !state.condEditMode);
+  btn.textContent = state.condEditMode ? '位置調整を終わる' : '文字の位置を調整';
+}
 $('#s2CondPosReset').addEventListener('click', ()=>{ const st=getSticker(state.selectedId); if(st){ st.cond.offX=0; st.cond.offY=0; renderConditionLabels(); scheduleAutosave(); } });
 
 $('#s2ResetAll').addEventListener('click', async ()=>{
@@ -2218,8 +2267,9 @@ function drawStickerToExport(ctx, st, W, H, blurSourceCanvas){
 function drawConditionOnCanvas(ctx, st, W, H){
   const rx = st.x+st.cond.offX, ry = st.y+st.cond.offY;
   const x = rx*W, y = ry*H;
-  const fontPx = Math.max(14, W*0.02);
-  const progPx = Math.max(11, W*0.016);
+  const fsMult = FONT_SIZE_MULT[st.cond.fontSizeStep] || 1.0;
+  const fontPx = Math.max(14, W*0.02) * fsMult;
+  const progPx = Math.max(11, W*0.016) * fsMult;
   ctx.save();
   ctx.textAlign='center'; ctx.fillStyle = st.cond.textColor || '#2A2A2A';
   if(st.cond.enabled){
@@ -2322,6 +2372,7 @@ function loadFromSerialized(data){
       offX: safeNum(cIn.offX, 0, -2, 2),
       offY: safeNum(cIn.offY, 0, -2, 2),
       textColor: safeHex(cIn.textColor, '#2A2A2A'),
+      fontSizeStep: safeNum(cIn.fontSizeStep, 2, 1, 5),
     };
     if(s.kind==='sheet'){
       const url = safePngDataUrl(s.dataURL);
