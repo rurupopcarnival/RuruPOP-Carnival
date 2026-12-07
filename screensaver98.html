@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="懐かしのスクリーンセーバーで、ちょっとひと休み。">
+<meta name="theme-color" content="#000000">
+<title>RuruPop Screensaver 98 | Rurupop Carnival</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none;
+    overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
+  #hud {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    font: 13px/1.4 "MS UI Gothic", "Tahoma", sans-serif; color: #000;
+    background: #c0c0c0; padding: 0; opacity: 0; transition: opacity .3s;
+    border: 2px solid; border-color: #fff #808080 #808080 #fff;
+    box-shadow: 1px 1px 0 #000; user-select: none; -webkit-user-select: none; pointer-events: none;
+    width: max-content; max-width: calc(100vw - 16px); box-sizing: border-box;
+  }
+  #hud.show { opacity: 1; pointer-events: auto; cursor: default; }
+  #hud .title {
+    background: linear-gradient(90deg, #000080, #1084d0); color: #fff;
+    font-weight: bold; padding: 3px 6px; display: flex; justify-content: space-between; gap: 8px;
+  }
+  #hud .title .x {
+    font: bold 11px/1 sans-serif; color: #000; background: #c0c0c0; width: 16px; height: 14px;
+    display: grid; place-items: center; border: 1px solid; border-color: #fff #808080 #808080 #fff; cursor: pointer;
+  }
+  #hud .body { padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #hud .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  #hud button, #hud a.btn {
+    font: inherit; color: #000; text-decoration: none; background: #c0c0c0; padding: 3px 10px; cursor: pointer;
+    border: 2px solid; border-color: #fff #808080 #808080 #fff; white-space: nowrap;
+  }
+  #hud button.on { border-color: #808080 #fff #fff #808080; background: #d4d4d4; }
+  #hud button:focus-visible, #hud a.btn:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
+  #hud .tip { color: #333; font-size: 12px; }
+  #hud .sep { width: 100%; height: 0; border-top: 1px solid #808080; border-bottom: 1px solid #fff; }
+  .touch .key-only, .touch-only { display: none; }
+  .touch .touch-only { display: inline; }
+  .no-fs .fs-only { display: none; }
+  @media (max-width: 520px) {
+    #hud { width: calc(100vw - 16px); font-size: 14px; }
+    #hud .row { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    #hud button, #hud a.btn { padding: 8px 6px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="スクリーンセーバー"></canvas>
+<div id="hud" role="dialog" aria-label="画面のプロパティ">
+  <div class="title"><span>画面のプロパティ - スクリーン セーバー</span><span class="x" id="close" aria-label="閉じる">×</span></div>
+  <div class="body">
+    <div class="row">
+      <button data-mode="0">星空</button>
+      <button data-mode="1">ミスティファイ</button>
+      <button data-mode="2">パイプ</button>
+      <button data-mode="3">バウンド ロゴ</button>
+    </div>
+    <div class="sep"></div>
+    <div class="row">
+      <button id="fs" class="fs-only">全画面</button>
+      <a class="btn" id="dl" href="screensaver98.html" download="RuruPop_Screensaver98.html">ダウンロード</a>
+    </div>
+    <span class="tip key-only">← → / クリックで切替・F で全画面</span>
+    <span class="tip touch-only">左右スワイプで切替・タップでこのパネル</span>
+  </div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const hud = document.getElementById('hud');
+  let W, H, DPR;
+  const resize = () => {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    modes[mode].init();
+  };
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  // ---- 1. 星空 (Starfield) ----
+  const starfield = (() => {
+    let stars = [];
+    const N = 400;
+    const spawn = s => { s.x = rand(-1, 1); s.y = rand(-1, 1); s.z = rand(0.2, 1); s.pz = s.z; return s; };
+    return {
+      init() { stars = Array.from({ length: N }, () => spawn({})); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); },
+      step(dt) {
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+        const cx = W / 2, cy = H / 2, k = Math.max(W, H) * 0.5;
+        for (const s of stars) {
+          s.pz = s.z; s.z -= dt * 0.35;
+          if (s.z <= 0.02) { spawn(s); s.z = 1; s.pz = 1; continue; }
+          const x = cx + s.x / s.z * k, y = cy + s.y / s.z * k;
+          const px = cx + s.x / s.pz * k, py = cy + s.y / s.pz * k;
+          if (x < 0 || x > W || y < 0 || y > H) { spawn(s); s.z = 1; s.pz = 1; continue; }
+          const b = Math.min(255, (1 - s.z) * 320) | 0;
+          ctx.strokeStyle = `rgb(${b},${b},${b})`;
+          ctx.lineWidth = (1 - s.z) * 2.5 + 0.3;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+        }
+      }
+    };
+  })();
+
+  // ---- 2. ミスティファイ (Mystify) ----
+  const mystify = (() => {
+    let shapes = [];
+    const TRAIL = 14;
+    const make = hue => {
+      const pts = Array.from({ length: 4 }, () => ({ x: rand(0, W), y: rand(0, H), vx: rand(-1, 1) * 160, vy: rand(-1, 1) * 160 }));
+      return { pts, hue, hist: [] };
+    };
+    return {
+      init() { shapes = [make(rand(0, 360)), make(rand(0, 360))]; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); },
+      step(dt) {
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+        for (const sh of shapes) {
+          for (const p of sh.pts) {
+            p.x += p.vx * dt; p.y += p.vy * dt;
+            if (p.x < 0 || p.x > W) { p.vx *= -1; p.x = Math.max(0, Math.min(W, p.x)); }
+            if (p.y < 0 || p.y > H) { p.vy *= -1; p.y = Math.max(0, Math.min(H, p.y)); }
+          }
+          sh.hue = (sh.hue + dt * 25) % 360;
+          sh.acc = (sh.acc || 0) + dt;
+          if (sh.acc > 0.045) { sh.acc = 0; sh.hist.unshift(sh.pts.map(p => [p.x, p.y])); if (sh.hist.length > TRAIL) sh.hist.pop(); }
+          sh.hist.forEach((poly, i) => {
+            ctx.strokeStyle = `hsla(${sh.hue},100%,60%,${1 - i / TRAIL})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); poly.forEach(([x, y], j) => j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke();
+          });
+        }
+      }
+    };
+  })();
+
+  // ---- 3. パイプ (3D Pipes 風) ----
+  const pipes = (() => {
+    let G = 28; // grid size (smaller on phones)
+    let cols, rows, used, heads, segCount;
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const newHead = () => {
+      for (let t = 0; t < 50; t++) {
+        const x = (Math.random() * cols) | 0, y = (Math.random() * rows) | 0;
+        if (!used[y * cols + x]) {
+          used[y * cols + x] = 1;
+          const hue = rand(0, 360);
+          drawJoint(x, y, hue);
+          return { x, y, d: (Math.random() * 4) | 0, hue, life: 0 };
+        }
+      }
+      return null;
+    };
+    const cx = x => x * G + G / 2 + ((W - cols * G) / 2);
+    const cy = y => y * G + G / 2 + ((H - rows * G) / 2);
+    const tube = (x1, y1, x2, y2, hue) => {
+      const horiz = y1 === y2;
+      const r = G * 0.28;
+      const g = horiz
+        ? ctx.createLinearGradient(0, y1 - r, 0, y1 + r)
+        : ctx.createLinearGradient(x1 - r, 0, x1 + r, 0);
+      g.addColorStop(0, `hsl(${hue},70%,22%)`);
+      g.addColorStop(0.35, `hsl(${hue},85%,72%)`);
+      g.addColorStop(0.5, `hsl(${hue},90%,88%)`);
+      g.addColorStop(1, `hsl(${hue},70%,18%)`);
+      ctx.fillStyle = g;
+      if (horiz) ctx.fillRect(Math.min(x1, x2), y1 - r, Math.abs(x2 - x1), r * 2);
+      else ctx.fillRect(x1 - r, Math.min(y1, y2), r * 2, Math.abs(y2 - y1));
+    };
+    function drawJoint(x, y, hue) {
+      const px = cx(x), py = cy(y), r = G * 0.36;
+      const g = ctx.createRadialGradient(px - r * .35, py - r * .35, r * .1, px, py, r);
+      g.addColorStop(0, `hsl(${hue},90%,90%)`);
+      g.addColorStop(0.5, `hsl(${hue},80%,55%)`);
+      g.addColorStop(1, `hsl(${hue},70%,18%)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+    }
+    let acc = 0;
+    return {
+      init() {
+        G = Math.min(W, H) < 500 ? 20 : 28;
+        cols = Math.max(4, (W / G) | 0); rows = Math.max(4, (H / G) | 0);
+        used = new Uint8Array(cols * rows); segCount = 0;
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+        heads = [newHead(), newHead()].filter(Boolean);
+      },
+      step(dt) {
+        acc += dt;
+        while (acc > 0.03) {
+          acc -= 0.03;
+          heads = heads.map(h => {
+            if (!h) return newHead();
+            let d = h.d;
+            if (Math.random() < 0.22) d = (Math.random() * 4) | 0;
+            const tryDirs = [d, ...[0, 1, 2, 3].sort(() => Math.random() - .5)];
+            for (const nd of tryDirs) {
+              const nx = h.x + dirs[nd][0], ny = h.y + dirs[nd][1];
+              if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || used[ny * cols + nx]) continue;
+              if (nd !== h.d) drawJoint(h.x, h.y, h.hue);
+              tube(cx(h.x), cy(h.y), cx(nx), cy(ny), h.hue);
+              used[ny * cols + nx] = 1; segCount++;
+              h.x = nx; h.y = ny; h.d = nd; h.life++;
+              return h;
+            }
+            drawJoint(h.x, h.y, h.hue);
+            return newHead();
+          });
+          if (segCount > cols * rows * 0.6 || heads.every(h => !h)) this.init();
+        }
+      }
+    };
+  })();
+
+  // ---- 4. バウンド ロゴ ----
+  const bounce = (() => {
+    let x, y, vx, vy, hue, w, h;
+    const text = 'Rurupop';
+    const sub = 'CARNIVAL';
+    return {
+      init() {
+        const size = Math.max(28, Math.min(W, H) * 0.09);
+        ctx.font = `bold italic ${size}px "Arial Black", Impact, sans-serif`;
+        w = ctx.measureText(text).width + 20; h = size * 1.6;
+        x = rand(0, W - w); y = rand(0, H - h);
+        const sp = Math.max(W, H) * 0.12; vx = sp; vy = sp * 0.8; hue = rand(0, 360);
+        this.size = size;
+      },
+      step(dt) {
+        x += vx * dt; y += vy * dt;
+        let hit = false;
+        if (x < 0) { x = 0; vx = Math.abs(vx); hit = true; }
+        if (x + w > W) { x = W - w; vx = -Math.abs(vx); hit = true; }
+        if (y < 0) { y = 0; vy = Math.abs(vy); hit = true; }
+        if (y + h > H) { y = H - h; vy = -Math.abs(vy); hit = true; }
+        if (hit) hue = (hue + rand(60, 180)) % 360;
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+        const s = this.size;
+        ctx.textBaseline = 'top';
+        ctx.font = `bold italic ${s}px "Arial Black", Impact, sans-serif`;
+        ctx.fillStyle = `hsl(${hue},100%,60%)`;
+        ctx.fillText(text, x + 10, y);
+        ctx.font = `bold ${s * 0.34}px "Arial Black", Impact, sans-serif`;
+        const sw = ctx.measureText(sub).width;
+        ctx.fillRect(x + 10, y + s * 1.08, w - 20, s * 0.42);
+        ctx.fillStyle = '#000';
+        ctx.fillText(sub, x + 10 + (w - 20 - sw) / 2, y + s * 1.12);
+      }
+    };
+  })();
+
+  const modes = [starfield, mystify, pipes, bounce];
+  let mode = 0;
+  const buttons = [...hud.querySelectorAll('button')];
+  const setMode = m => {
+    mode = (m + modes.length) % modes.length;
+    buttons.forEach((b, i) => b.classList.toggle('on', i === mode));
+    modes[mode].init();
+  };
+
+  // HUD: マウスを動かすと一瞬出る（昔のスクセ風に操作パネル表示）
+  const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  if (isTouch) document.body.classList.add('touch');
+  const fsOk = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
+  if (!fsOk) document.body.classList.add('no-fs');
+  const toggleFs = () => {
+    if (!fsOk) return;
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen();
+  };
+
+  let hudTimer;
+  const hideHud = () => { clearTimeout(hudTimer); hud.classList.remove('show'); document.body.style.cursor = 'none'; };
+  const showHud = (ms = isTouch ? 5000 : 2500) => {
+    hud.classList.add('show'); document.body.style.cursor = 'default';
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(hideHud, ms);
+  };
+  // パネルの上にいる間・操作中は消さない
+  hud.addEventListener('pointerenter', () => clearTimeout(hudTimer));
+  hud.addEventListener('pointerleave', () => showHud());
+  addEventListener('mousemove', e => { if (!hud.contains(e.target)) showHud(); });
+  buttons.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setMode(+b.dataset.mode); showHud(); }));
+  document.getElementById('fs').addEventListener('click', e => { e.stopPropagation(); toggleFs(); showHud(); });
+  document.getElementById('close').addEventListener('click', e => { e.stopPropagation(); hideHud(); });
+  document.getElementById('dl').addEventListener('click', e => e.stopPropagation());
+  // ダウンロード：オンラインでは自分自身のファイルを保存（ダウンロード版から開いた場合はリンクを隠す）
+  if (location.protocol === 'file:') document.getElementById('dl').style.display = 'none';
+
+  // PC：クリックで次のモード／スマホ：タップでパネル、左右スワイプでモード切替
+  let sx = null, sy = 0, st = 0;
+  cv.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; st = performance.now(); });
+  cv.addEventListener('pointerup', e => {
+    if (sx === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy, quick = performance.now() - st < 600;
+    sx = null;
+    if (quick && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { setMode(mode + (dx < 0 ? 1 : -1)); if (isTouch) showHud(); return; }
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+      if (e.pointerType === 'mouse') setMode(mode + 1);
+      else hud.classList.contains('show') ? hideHud() : showHud();
+    }
+  });
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') setMode(mode + 1);
+    else if (e.key === 'ArrowLeft') setMode(mode - 1);
+    else if (e.key >= '1' && e.key <= '4') setMode(+e.key - 1);
+    else if (e.key.toLowerCase() === 'f') toggleFs();
+    else if (e.key === 'Escape') hideHud();
+  });
+  // 画面を消している間は止める（電池にやさしく）
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) last = performance.now(); });
+
+  addEventListener('resize', resize);
+  let last = performance.now();
+  resize(); setMode(0); showHud(4000);
+  const loop = now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    modes[mode].step(dt);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
