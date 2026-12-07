@@ -254,7 +254,7 @@
 
   const modes = [starfield, mystify, pipes, bounce];
   let mode = 0;
-  const buttons = [...hud.querySelectorAll('button')];
+  const buttons = [...hud.querySelectorAll('button[data-mode]')];
   const setMode = m => {
     mode = (m + modes.length) % modes.length;
     buttons.forEach((b, i) => b.classList.toggle('on', i === mode));
